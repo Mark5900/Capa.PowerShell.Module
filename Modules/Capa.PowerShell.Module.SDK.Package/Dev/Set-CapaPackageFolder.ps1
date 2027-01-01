@@ -55,6 +55,11 @@ function Set-CapaPackageFolder {
 		[string]$ChangelogComment
 	)
 
+	$CurrentFolder = $CapaSDK.GetPackageFolder($PackageName, $PackageVersion, $PackageType)
+	if ($CurrentFolder -is [string] -and $CurrentFolder.Trim('\') -eq $PackageFolder.Trim('\')) {
+		return $true
+	}
+
 	$bool = $CapaSDK.SetPackageFolder($PackageName, $PackageVersion, $PackageType, $PackageFolder, $ChangelogComment)
 
 	Return $bool

@@ -75,3 +75,43 @@ AfterAll {
 
 	Remove-CapaPackage -CapaSDK $CapaSDK -PackageName 'Test1' -PackageVersion 'v1.0' -PackageType 'Computer' -Force True
 }
+
+Describe 'Set-CapaPackageFolder unit tests' {
+	It 'Returns true without calling SetPackageFolder when package is already in the target folder' {
+		$script:setCalled = $false
+		$mockSDK = [pscustomobject]@{}
+		$mockSDK | Add-Member ScriptMethod GetPackageFolder {
+			param($PackageName, $PackageVersion, $PackageType)
+			'Test1\Test2\'
+		}
+		$mockSDK | Add-Member ScriptMethod SetPackageFolder {
+			param($PackageName, $PackageVersion, $PackageType, $PackageFolder, $ChangelogComment)
+			$script:setCalled = $true
+			throw 'Should not be called'
+		}
+
+		$result = Set-CapaPackageFolder -CapaSDK $mockSDK -PackageName 'Test1' -PackageVersion 'v1.0' -PackageType 'Computer' -PackageFolder 'test1\test2' -ChangelogComment 'No change'
+
+		$result | Should -Be $true
+		$script:setCalled | Should -Be $false
+	}
+
+	It 'Calls SetPackageFolder when package is in a different folder' {
+		$script:setCalled = $false
+		$mockSDK = [pscustomobject]@{}
+		$mockSDK | Add-Member ScriptMethod GetPackageFolder {
+			param($PackageName, $PackageVersion, $PackageType)
+			'Other\Folder'
+		}
+		$mockSDK | Add-Member ScriptMethod SetPackageFolder {
+			param($PackageName, $PackageVersion, $PackageType, $PackageFolder, $ChangelogComment)
+			$script:setCalled = $true
+			$true
+		}
+
+		$result = Set-CapaPackageFolder -CapaSDK $mockSDK -PackageName 'Test1' -PackageVersion 'v1.0' -PackageType 'Computer' -PackageFolder 'Test1\Test2' -ChangelogComment 'Move'
+
+		$result | Should -Be $true
+		$script:setCalled | Should -Be $true
+	}
+}
